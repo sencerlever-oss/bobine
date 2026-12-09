@@ -303,6 +303,18 @@ dialog[open]{animation:open3d .55s var(--spring)}
 #detail[data-g=doc] .hero{border-top:14px solid #000;border-bottom:14px solid #000;background-image:none}
 #detail[data-g=drame] .dg h2{font-weight:600;letter-spacing:.03em;color:color-mix(in oklab,var(--acc) 40%,var(--ink))}
 #detail[data-g=drame] .hero::before{filter:saturate(.6) brightness(.9)}
+/* plein écran 16:9 */
+.wrap{max-width:none;padding:0 clamp(16px,3vw,64px)}
+#spot:not(.on){opacity:0}
+#detail{width:min(1600px,96vw);max-height:94vh}
+#detail .hero{min-height:clamp(300px,46vh,560px)}
+#detail .dg{grid-template-columns:clamp(200px,16vw,300px) minmax(0,1fr);gap:clamp(28px,3vw,56px);padding:0 clamp(28px,3vw,56px) 28px;margin-top:clamp(-260px,-22vh,-170px)}
+#detail .dg>.pf{width:100%}
+#detail .dg h2{padding-top:clamp(110px,14vh,170px);font-size:clamp(40px,5.5vw,104px)}
+#detail .db{padding:0 clamp(20px,3vw,56px) 28px!important}
+#detail .syn{max-width:80ch;font-size:clamp(16px,1vw,19px)}
+@media (min-width:1600px){.grid{grid-template-columns:repeat(auto-fill,minmax(calc(var(--ps) * 1.3),1fr));gap:30px 22px}.cast .pp{width:130px}.cast .av{width:100px;height:100px}}
+@media (max-width:640px){#detail .dg{grid-template-columns:1fr;margin-top:-130px}#detail .dg>.pf{width:130px}#detail .dg h2{padding-top:0}}
 @media (max-width:640px){#pill{height:34px;margin-top:-17px}#detail .dg{margin-top:-130px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#spot{display:none}}
 </style>
@@ -743,7 +755,7 @@ function particles(cv,type,a,b){const id=++fxRun;if(RM||!cv||!type)return;const 
 $('#detail').addEventListener('close',()=>{fxRun++;$('#spot').style.removeProperty('--amb')});
 /* relief au survol */
 if(FINE){document.body.insertAdjacentHTML('afterbegin','<div id="spot"></div>');const sp=$('#spot');let last=null;
- addEventListener('pointermove',e=>{sp.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;
+ addEventListener("pointermove",e=>{sp.classList.add("on");sp.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;
   const c=e.target.closest?.('.card,.dg>.pf');const p=c&&(c.classList.contains('pf')?c:c.querySelector('.pf'));
   if(last&&last!==p){last.classList.remove('tilt');last.style.removeProperty('--rx');last.style.removeProperty('--ry')}last=p;if(!p||RM)return;
   const r=p.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height,m=p.closest('.dg')?10:14;
