@@ -181,7 +181,7 @@ dialog[open]{animation:pop .22s cubic-bezier(.2,.8,.2,1)}
 <header><div class="wrap hd">
  <div class="brand">Bob<b>i</b>ne</div>
  <nav id="nav">
-  <a href="#affiches">Affiches</a><a href="#journal">Journal</a><a href="#a-voir">À voir</a><a href="#personnes">Personnes</a><a href="#stats">Stats</a>
+  <a href="#affiches">Affiches</a><a href="#catalogue">Catalogue</a><a href="#journal">Journal</a><a href="#a-voir">À voir</a><a href="#personnes">Personnes</a><a href="#stats">Stats</a>
  </nav>
  <button class="btn pri" id="addBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ajouter</span></button>
  <button class="btn ic" id="setBtn" aria-label="Réglages"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -205,6 +205,13 @@ dialog[open]{animation:pop .22s cubic-bezier(.2,.8,.2,1)}
  <div class="note" id="sampleNote" hidden>Ces premiers titres sont des exemples. <button id="clearSample">Les retirer</button></div>
 
  <section class="view" id="v-affiches"><div class="title"><h1>Mon mur d'affiches</h1><p class="count" id="c1"></p></div><div class="grid" id="grid"></div></section>
+ <section class="view" id="v-catalogue" hidden><div class="title"><h1>Catalogue</h1><p class="count" id="c4"></p></div>
+  <div class="bar"><div class="seg" id="kseg"><button data-k="f" aria-pressed="true">Films</button><button data-k="s" aria-pressed="false">Séries</button></div>
+   <input type="search" id="cq" placeholder="Chercher dans le catalogue…" aria-label="Chercher dans le catalogue">
+   <select id="cDec" aria-label="Décennie"><option value="">Toutes les années</option></select>
+   <select id="cSort" aria-label="Tri du catalogue"><option value="p">Les plus connus</option><option value="r">Mieux notés (IMDb)</option><option value="y">Plus récents</option><option value="t">Titre</option></select>
+   <button class="chip" id="cHide" aria-pressed="false">Masquer ceux que j'ai vus</button></div>
+  <div class="grid" id="cgrid"></div><div class="acts" style="justify-content:center;padding-top:24px"><button class="btn" id="cMore" hidden>Voir plus</button></div></section>
  <section class="view" id="v-journal" hidden><div class="title"><h1>Journal</h1><p class="count" id="c2"></p></div><div id="diary"></div></section>
  <section class="view" id="v-a-voir" hidden><div class="title"><h1>À voir</h1><p class="count" id="c3"></p></div><div class="grid" id="watch"></div></section>
  <section class="view" id="v-personnes" hidden><div class="title"><h1>Personnes</h1>
@@ -389,7 +396,7 @@ function render(){
  $('#c1').textContent=A.length+' sur '+seen.length;
  const W=sorted(filtered(S.items.filter(i=>i.watch)));
  $('#watch').innerHTML=W.map(card).join('')||'<p class="empty">Ta liste À voir est vide.</p>';$('#c3').textContent=W.length+' titres';
- diary(A);people(seen);stats(seen)}
+ diary(A);people(seen);stats(seen);renderCat()}
 function diary(A){const ids=new Set(A.map(i=>i.id));const rows=[];
  for(const i of S.items)if(ids.has(i.id))for(const v of i.views)if(!F.year||v.date.startsWith(F.year))rows.push({i,v});
  rows.sort((a,b)=>b.v.date.localeCompare(a.v.date));let out='',cur='';
@@ -426,7 +433,7 @@ function stats(seen){const all=seen.flatMap(i=>i.views.map(v=>({i,v}))),yr=Strin
 
 /* --- fiche --- */
 let cur=null;
-function openDetail(id){const i=S.items.find(x=>x.id===id);if(!i)return;cur=i;const l=last(i),r=mine(i),V=views(i).reverse();
+function openDetail(id,obj){const i=obj||S.items.find(x=>x.id===id);if(!i)return;cur=i;const l=last(i),r=mine(i),V=views(i).reverse();
  const per=(arr)=>arr.map(p=>`<a data-p="${esc(p.name)}">${esc(p.name)}</a>`).join(', ');
  $('#detail').innerHTML=`<div class="hero${i.backdrop?'':' blur'}" style="${i.backdrop||i.poster?`--img:url('${esc(i.backdrop||i.poster)}')`:''}"><button class="btn ic x" data-close aria-label="Fermer">${I.x}</button></div>
  <div class="dg">${pf(i)}</div><div>
@@ -439,7 +446,7 @@ function openDetail(id){const i=S.items.find(x=>x.id===id);if(!i)return;cur=i;co
   <div class="acts"><button class="btn pri" id="dLog">${I.rw}${i.views.length?'Je l\'ai revu':'Je l\'ai vu'}</button>
    <button class="btn${i.liked?' on':''}" id="dLike">${I.heart}${i.liked?'Aimé':'J\'aime'}</button>
    <button class="btn${i.watch?' on':''}" id="dWatch">${i.watch?'Retirer d\'À voir':'Ajouter à À voir'}</button>
-   <button class="btn" id="dRef">Actualiser les infos</button><button class="btn danger" id="dDel">Supprimer</button></div>
+   <button class="btn" id="dRef">Actualiser les infos</button>${S.items.includes(i)?'<button class="btn danger" id="dDel">Supprimer</button>':''}</div>
   ${i.overview?`<p class="syn">${esc(i.overview)}</p>`:''}
  </div></div>
  <div class="db" style="padding-top:0">
@@ -489,8 +496,8 @@ document.addEventListener('click',async e=>{const t=e.target;
  const c=t.closest('[data-id]');if(c&&!t.closest('dialog')){openDetail(c.dataset.id);return}
  if(!cur||!t.closest('#detail'))return;
  if(t.closest('#dLog'))openLog(cur);
- else if(t.closest('#dLike')){cur.liked=!cur.liked;save();render();openDetail(cur.id)}
- else if(t.closest('#dWatch')){cur.watch=!cur.watch;save();render();openDetail(cur.id)}
+ else if(t.closest('#dLike')){cur.liked=!cur.liked;commit(cur);openDetail(cur.id)}
+ else if(t.closest('#dWatch')){cur.watch=!cur.watch;commit(cur);openDetail(cur.id)}
  else if(t.closest('#dRef')){const b=t.closest('#dRef');b.disabled=true;b.textContent='Actualisation…';
   try{if(cur.src&&cur.sid&&!(cur.src!=='tmdb'&&cur.kind==='movie'&&S.settings.tmdb)){Object.assign(cur,await details({src:cur.src,id:cur.sid,kind:cur.kind,title:cur.title,year:cur.year,poster:cur.poster}))}else await enrich(cur);cur.needs=false;save();render();openDetail(cur.id);toast('Infos à jour')}catch(err){toast('Échec : '+err.message);b.disabled=false;b.textContent='Actualiser les infos'}}
  else if(t.closest('#dDel')){const b=t.closest('#dDel');if(b.dataset.ok){S.items=S.items.filter(x=>x!==cur);save();render();$('#detail').close();toast('Supprimé')}else{b.dataset.ok=1;b.textContent='Confirmer la suppression'}}
@@ -515,8 +522,37 @@ $('#imp').addEventListener('change',async e=>{try{const d=JSON.parse(await e.tar
 $('#refreshAll').addEventListener('click',()=>{toast('Actualisation en cours…');enrichAll(S.items.filter(i=>i.src!=='tmdb'||!S.settings.tmdb))});
 $('#wipe').addEventListener('click',e=>{if(e.target.dataset.ok){S.items=[];S.photos={};save();render();$('#settings').close()}else{e.target.dataset.ok=1;e.target.textContent='Confirmer : tout effacer'}});
 
-function route(){const h=location.hash.slice(1)||'affiches';const ok=['affiches','journal','a-voir','personnes','stats'].includes(h)?h:'affiches';
- $$('.view').forEach(v=>v.hidden=v.id!=='v-'+ok);$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+ok));$('#bar').hidden=ok==='stats'||ok==='personnes';
+/* --- catalogue --- */
+const CAT={d:null,k:'f',q:'',dec:'',sort:'p',hide:false,n:60};
+async function loadCat(){if(CAT.d||CAT.loading)return;CAT.loading=1;$('#cgrid').innerHTML='<p class="spin">Chargement du catalogue…</p>';
+ for(const u of['catalogue.json','https://raw.githubusercontent.com/sencerlever-oss/bobine/main/catalogue.json']){try{CAT.d=await j(u);break}catch(e){}}
+ CAT.loading=0;if(!CAT.d){$('#cgrid').innerHTML='<p class="empty">Le catalogue n\'est pas encore prêt. Réessaie dans quelques minutes.</p>';return}
+ const ds=[...new Set(CAT.d.f.concat(CAT.d.s).map(r=>Math.floor(r[2]/10)*10).filter(x=>x>1880))].sort((a,b)=>b-a);
+ $('#cDec').innerHTML='<option value="">Toutes les années</option>'+ds.map(d=>`<option value="${d}">Années ${d}</option>`).join('');renderCat()}
+const inLib=(r,k)=>S.items.find(i=>i.sid===r[0]||(nm(i.title)===nm(r[1])&&i.kind===(k==='s'?'tv':'movie')&&(!r[2]||!i.year||String(r[2])===i.year)));
+function renderCat(){if(!CAT.d)return;const q=nm(CAT.q);
+ let L=CAT.d[CAT.k].filter(r=>(!CAT.dec||Math.floor(r[2]/10)*10==CAT.dec)&&(!q||nm(r[1]).includes(q))&&(!CAT.hide||!inLib(r,CAT.k)?.views.length));
+ const so={r:(a,b)=>b[4]-a[4]||b[3]-a[3],y:(a,b)=>b[2]-a[2]||b[3]-a[3],t:(a,b)=>a[1].localeCompare(b[1],'fr')}[CAT.sort];if(so)L=[...L].sort(so);
+ $('#c4').textContent=L.length.toLocaleString('fr-FR')+' titres';
+ $('#cgrid').innerHTML=L.slice(0,CAT.n).map(r=>{const it=inLib(r,CAT.k),m=it?mine(it):0,rw=it&&last(it)?.rewatch,o={title:r[1],poster:r[5]?CAT.d.pre+r[5]:''};
+  return `<button class="card" data-c="${esc(r[0])}">${pf(o)}${r[4]?`<span class="avg">${fr1(r[4])}</span>`:''}</div><span class="meta"><span class="stars${rw?' rw':''}">${stars(m)}</span>${it?.liked?`<span class="hrt">${I.heart}</span>`:''}${it?.watch&&!it.views.length?'<span>À voir</span>':''}</span><span class="ct">${esc(r[1])}${r[2]?' ('+r[2]+')':''}</span></button>`}).join('')||'<p class="empty">Aucun titre.</p>';
+ $('#cMore').hidden=L.length<=CAT.n}
+$('#cgrid').addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=CAT.k,r=CAT.d[k].find(x=>x[0]===b.dataset.c);
+ const ex=inLib(r,k);if(ex){openDetail(ex.id);return}
+ b.style.opacity=.5;try{let d;
+  if(k==='s'){try{const s=await j('https://api.tvmaze.com/singlesearch/shows?q='+encodeURIComponent(r[1]));d=await details({src:'tvmaze',id:s.id})}catch(_){d={...await film({src:'wd',id:r[0],title:r[1],year:String(r[2]||'')}),kind:'tv'}}}
+  else d=await details({src:'wd',id:r[0],title:r[1],year:String(r[2]||'')});
+  if(!d.poster&&r[5])d.poster=CAT.d.pre+r[5];
+  openDetail(null,{id:uid(),views:[],liked:false,watch:false,tags:[],...d})}catch(err){toast('Fiche introuvable : '+err.message)}b.style.opacity=1});
+$('#kseg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;CAT.k=b.dataset.k;CAT.n=60;$$('#kseg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCat()});
+$('#cq').addEventListener('input',e=>{CAT.q=e.target.value;CAT.n=60;renderCat()});
+$('#cDec').addEventListener('change',e=>{CAT.dec=e.target.value;CAT.n=60;renderCat()});
+$('#cSort').addEventListener('change',e=>{CAT.sort=e.target.value;CAT.n=60;renderCat()});
+$('#cHide').addEventListener('click',e=>{CAT.hide=!CAT.hide;e.target.setAttribute('aria-pressed',CAT.hide);renderCat()});
+$('#cMore').addEventListener('click',()=>{CAT.n+=60;renderCat()});
+
+function route(){const h=location.hash.slice(1)||'affiches';const ok=['affiches','catalogue','journal','a-voir','personnes','stats'].includes(h)?h:'affiches';
+ $$('.view').forEach(v=>v.hidden=v.id!=='v-'+ok);$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+ok));$('#bar').hidden=ok==='stats'||ok==='personnes'||ok==='catalogue';if(ok==='catalogue')loadCat();
  $('#bar').style.display=$('#bar').hidden?'none':''}
 addEventListener('hashchange',route);
 route();render();
