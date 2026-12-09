@@ -174,12 +174,142 @@ dialog[open]{animation:pop .22s cubic-bezier(.2,.8,.2,1)}
  .row{grid-template-columns:36px 44px minmax(0,1fr);gap:10px}.row .rv{grid-column:3}.day{font-size:24px}.thumb{width:44px}
  .row h3{font-size:18px}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== v2 : salle obscure, relief, thèmes par genre ===== */
+@property --amb{syntax:'<color>';inherits:false;initial-value:#ff7a3d}
+:root{--bg:light-dark(#f4f0ea,#09080b);--panel:light-dark(#ffffff,#131118);--panel2:light-dark(#e8e1d6,#1d1a23);--line:light-dark(#dcd3c6,#2a2631);
+ --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+body{background:radial-gradient(1200px 600px at 50% -200px,color-mix(in oklab,var(--star) 14%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:-50%;z-index:30;pointer-events:none;opacity:.06;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-4%)}60%{transform:translate(-4%,-1%)}80%{transform:translate(3%,3%)}}
+#spot{position:fixed;left:0;top:0;width:760px;height:760px;margin:-380px 0 0 -380px;border-radius:50%;pointer-events:none;z-index:0;opacity:.15;
+ background:radial-gradient(closest-side,var(--amb),transparent);transition:--amb .6s,opacity .4s;will-change:transform}
+header,main{position:relative;z-index:1}
+header{background:color-mix(in oklab,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);border-bottom-color:color-mix(in oklab,var(--line) 70%,transparent)}
+.brand{display:flex;align-items:center;gap:8px;font-size:32px;text-transform:uppercase;letter-spacing:.02em}
+.brand svg{width:28px;height:28px;color:var(--star);animation:reel 8s linear infinite}
+.brand:hover svg{animation-duration:1.2s}
+@keyframes reel{to{transform:rotate(360deg)}}
+nav{position:relative}
+nav a{position:relative;z-index:1;font-weight:600;transition:color .25s}
+nav a[aria-current]{background:none;color:var(--on)}
+#pill{position:absolute;top:50%;left:0;height:38px;margin-top:-19px;border-radius:99px;background:var(--star);box-shadow:0 6px 20px -6px var(--star);transition:transform .45s var(--spring),width .45s var(--spring);z-index:0}
+.btn{border-radius:99px;transition:background-color .2s,border-color .2s,transform .25s var(--spring),box-shadow .25s}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.94)}
+.btn.pri{position:relative;overflow:hidden;box-shadow:0 8px 24px -10px var(--star)}
+.btn.pri::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--ease)}
+.btn.pri:hover::after{transform:translateX(120%)}
+.bar input[type=search],.bar select{border-radius:99px;padding:0 16px;transition:border-color .2s,box-shadow .2s}
+.bar input[type=search]:focus{border-color:var(--star);box-shadow:0 0 0 4px color-mix(in oklab,var(--star) 20%,transparent);outline:none}
+.chip{transition:color .2s,border-color .2s,background-color .2s,transform .25s var(--spring)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.title{padding-top:40px}
+.title h1{font-size:clamp(44px,8vw,104px);font-stretch:62%;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;line-height:.9;
+ background:linear-gradient(180deg,var(--ink) 40%,color-mix(in oklab,var(--ink) 45%,transparent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.title h1::after{content:".";color:var(--star);-webkit-text-fill-color:var(--star)}
+/* entrée des vues */
+.view.enter .title h1{animation:reveal .8s var(--ease) both}
+.view.enter :is(.card,.row,.pp,.tile,.hb){animation:rise .6s var(--ease) both;animation-delay:calc(min(var(--i,0),30) * 28ms)}
+.view.enter .hist i{animation:grow .9s var(--spring) both;animation-delay:.2s;transform-origin:bottom}
+@keyframes reveal{from{clip-path:inset(0 0 100% 0);transform:translateY(30px)}to{clip-path:inset(0 0 -10% 0)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.96)}}
+@keyframes grow{from{transform:scaleY(0)}}
+::view-transition-old(root){animation:.25s var(--ease) both vtout}
+::view-transition-new(root){animation:.35s var(--ease) both vtin}
+@keyframes vtout{to{opacity:0;transform:translateY(-8px)}}
+@keyframes vtin{from{opacity:0;transform:translateY(12px)}}
+/* affiches en relief */
+.card{perspective:900px}
+.pf{--rx:0deg;--ry:0deg;transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .5s var(--spring),box-shadow .4s;border-radius:8px;will-change:transform}
+.card:hover .pf,.card .pf.tilt{transform:translateY(-6px) scale(1.04) rotateX(var(--rx)) rotateY(var(--ry));box-shadow:0 26px 40px -18px var(--shade),0 0 0 1px color-mix(in oklab,var(--gc,var(--star)) 60%,transparent),0 18px 60px -20px var(--gc,var(--star))}
+.pf.tilt{transition:transform .12s linear,box-shadow .4s}
+.pf::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;mix-blend-mode:overlay;
+ background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.7),transparent 55%)}
+.card:hover .pf::after,.pf.tilt::after{opacity:1}
+.pf img{transition:transform .6s var(--ease)}
+.card:hover .pf img{transform:scale(1.06)}
+.avg{backdrop-filter:blur(6px);border-radius:99px}
+.kind{backdrop-filter:blur(6px);border-radius:99px}
+.card .ct{transition:color .2s}.card:hover .ct{color:var(--ink)}
+.row{transition:background-color .2s,transform .3s var(--spring)}.row:hover{transform:translateX(6px)}
+.pp .av{transition:transform .4s var(--spring),box-shadow .3s}.pp:hover .av{transform:translateY(-4px) scale(1.06);box-shadow:0 14px 30px -12px var(--star)}
+.tile{border-radius:14px;transition:transform .35s var(--spring),border-color .2s}.tile:hover{transform:translateY(-4px);border-color:var(--star)}
+.tile b{background:linear-gradient(135deg,var(--ink),var(--star));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hist i{background:linear-gradient(var(--star),color-mix(in oklab,var(--star) 40%,transparent))}
+/* fiche thématique */
+dialog{border-radius:18px;border:1px solid color-mix(in oklab,var(--acc,var(--line)) 30%,var(--line))}
+dialog::backdrop{background:color-mix(in oklab,var(--shade) 70%,transparent);backdrop-filter:blur(6px)}
+dialog[open]{animation:open3d .55s var(--spring)}
+@keyframes open3d{from{opacity:0;transform:perspective(1200px) rotateX(14deg) translateY(40px) scale(.94)}}
+#detail{--acc:var(--star);--acc2:var(--blue);background:radial-gradient(900px 500px at 20% 0,color-mix(in oklab,var(--acc) 16%,transparent),transparent 70%),var(--panel)}
+#detail .hero{min-height:340px}
+#detail .hero::before{transition:filter .6s;animation:kb 24s ease-in-out infinite alternate}
+@keyframes kb{to{transform:scale(1.12) translate(-2%,-2%)}}
+#detail .hero.blur::before{animation:none}
+#detail .hero::after{z-index:0}
+#detail .tint{position:absolute;inset:0;background:var(--tint,transparent);mix-blend-mode:color;pointer-events:none}
+#detail .fx{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#detail .dg{margin-top:-170px}
+#detail .dg>.pf{box-shadow:0 30px 60px -20px var(--shade),0 0 0 1px color-mix(in oklab,var(--acc) 50%,transparent),0 20px 70px -20px var(--acc);animation:float 6s ease-in-out infinite}
+#detail .dg>.pf.tilt{animation:none}
+@keyframes float{50%{translate:0 -8px}}
+#detail .dg h2{font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:clamp(40px,6vw,72px);line-height:.92;animation:reveal .9s .1s var(--ease) both}
+#detail .dg h2 .l{display:inline-block;white-space:pre}
+#detail .btn.pri{background:var(--acc);border-color:var(--acc);color:#0b0a0d;box-shadow:0 10px 30px -10px var(--acc)}
+#detail .tags span:first-child{background:color-mix(in oklab,var(--acc) 22%,transparent);color:var(--ink)}
+#detail .gtag{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--acc);padding-top:4px}
+#detail .gtag::before{content:"";width:22px;height:2px;background:currentColor}
+#detail .sc{border-radius:14px;background:color-mix(in oklab,var(--acc) 6%,var(--bg))}
+#detail .cast .pp{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0) * 40ms + .2s)}
+/* par genre */
+#detail[data-g=horreur]{animation:horrIn 1.2s ease both}
+@keyframes horrIn{0%{opacity:0;filter:brightness(0)}30%{opacity:1;filter:brightness(1.6)}34%{filter:brightness(.2)}40%{filter:brightness(1.3)}100%{filter:none}}
+#detail[data-g=horreur] .dg h2{color:#ff3b3b;text-shadow:0 0 18px rgba(255,30,30,.55);animation:reveal .9s .1s both,flick 4s 1.5s infinite}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.3}94%{opacity:1}96%{opacity:.5}}
+#detail[data-g=horreur] .hero::after{background:radial-gradient(ellipse at center,transparent 30%,rgba(0,0,0,.85)),linear-gradient(transparent 20%,var(--panel))}
+#detail[data-g=sf] .dg h2{color:#eafcff;text-shadow:0 0 10px var(--acc),0 0 30px var(--acc);animation:reveal .9s .1s both,glitch 3.5s 1s infinite}
+@keyframes glitch{0%,90%,100%{text-shadow:0 0 10px var(--acc),0 0 30px var(--acc);transform:none}91%{text-shadow:-4px 0 #ff2bd6,4px 0 #22e6ff;transform:skewX(-8deg)}93%{text-shadow:3px 0 #ff2bd6,-3px 0 #22e6ff;transform:translateX(3px)}95%{transform:none}}
+#detail[data-g=sf] .hero{perspective:300px}
+#detail[data-g=sf] .grid3d{position:absolute;left:-50%;right:-50%;bottom:0;height:60%;z-index:1;pointer-events:none;transform:rotateX(70deg);transform-origin:bottom;
+ background:linear-gradient(var(--acc) 1px,transparent 1px) 0 0/60px 60px,linear-gradient(90deg,var(--acc) 1px,transparent 1px) 0 0/60px 60px;opacity:.35;animation:gridrun 1.2s linear infinite;mask:linear-gradient(transparent,#000 70%)}
+@keyframes gridrun{to{background-position:0 60px,0 60px}}
+#detail[data-g=sf]{animation:sfIn .6s steps(1) both,open3d .55s var(--spring)}
+@keyframes sfIn{0%{clip-path:inset(40% 0 50% 0)}15%{clip-path:inset(10% 0 70% 0)}30%{clip-path:inset(60% 0 5% 0)}45%{clip-path:none}}
+#detail:is([data-g=comedie],[data-g=anim]) .dg h2 .l{animation:bounce 1.6s var(--spring) infinite;animation-delay:calc(var(--k) * 60ms)}
+@keyframes bounce{0%,60%,100%{transform:none}20%{transform:translateY(-14px) rotate(-6deg)}40%{transform:translateY(2px)}}
+#detail[data-g=comedie] .dg h2{color:var(--acc);text-shadow:4px 4px 0 var(--acc2)}
+#detail[data-g=anim] .dg h2{background:linear-gradient(90deg,#ffb800,#ff4fa3,#7a5cff,#22d3ee,#ffb800);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:reveal .9s both,shimmer 4s linear infinite}
+#detail[data-g=anim]{animation:boing .8s var(--spring) both}
+@keyframes boing{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.04)}80%{transform:scale(.98)}}
+#detail[data-g=romance] .dg h2{font-style:italic;font-weight:500;text-transform:none;color:var(--acc2);text-shadow:0 0 30px var(--acc)}
+#detail[data-g=romance] .dg>.pf{animation:beat 1.8s ease-in-out infinite}
+@keyframes beat{0%,40%,100%{scale:1}10%,30%{scale:1.03}}
+#detail[data-g=action]{animation:shake .5s .1s both,open3d .4s var(--spring)}
+@keyframes shake{0%,100%{translate:0}20%{translate:-8px 3px}40%{translate:7px -4px}60%{translate:-5px 2px}80%{translate:3px -1px}}
+#detail[data-g=action] .dg h2{transform:skewX(-10deg);color:var(--acc2);text-shadow:3px 3px 0 var(--acc),0 0 40px var(--acc)}
+#detail[data-g=western]{--tint:#c08040}
+#detail[data-g=western] .dg h2{font-stretch:125%;font-size:clamp(32px,4.6vw,56px);color:var(--acc);letter-spacing:.06em;text-shadow:2px 2px 0 #3a210c}
+#detail[data-g=western] .hero::before{filter:sepia(.9) contrast(1.1)}
+#detail[data-g=guerre] .dg h2{color:var(--acc);letter-spacing:.08em;text-shadow:0 2px 0 #1b1e10}
+#detail[data-g=guerre] .hero::before{filter:saturate(.35) contrast(1.15)}
+#detail[data-g=noir] .hero::before{filter:grayscale(1) contrast(1.35)}
+#detail[data-g=noir] .hero::after{background:repeating-linear-gradient(-12deg,transparent 0 26px,rgba(0,0,0,.35) 26px 46px),linear-gradient(transparent 20%,var(--panel))}
+#detail[data-g=noir] .dg h2{color:#fff;text-shadow:12px 12px 0 rgba(0,0,0,.6)}
+#detail[data-g=noir] .dg>.pf img{filter:grayscale(.6) contrast(1.1);transition:filter .5s}
+#detail[data-g=noir] .dg>.pf:hover img{filter:none}
+#detail[data-g=fantasy] .dg h2,#detail[data-g=musique] .dg h2{background:linear-gradient(90deg,var(--acc),var(--acc2),var(--acc));background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:reveal .9s both,shimmer 5s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+#detail[data-g=doc] .dg h2{font-stretch:100%;font-weight:700;letter-spacing:.04em}
+#detail[data-g=doc] .hero{border-top:14px solid #000;border-bottom:14px solid #000;background-image:none}
+#detail[data-g=drame] .dg h2{font-weight:600;letter-spacing:.03em;color:color-mix(in oklab,var(--acc) 40%,var(--ink))}
+#detail[data-g=drame] .hero::before{filter:saturate(.6) brightness(.9)}
+@media (max-width:640px){#pill{height:34px;margin-top:-17px}#detail .dg{margin-top:-130px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#spot{display:none}}
 </style>
 </head>
 <body>
 <header><div class="wrap hd">
- <div class="brand">Bob<b>i</b>ne</div>
+ <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="6.5" r="2"/><circle cx="12" cy="17.5" r="2"/><circle cx="6.5" cy="12" r="2"/><circle cx="17.5" cy="12" r="2"/></svg><span>Bob<b>i</b>ne</span></div>
  <nav id="nav">
   <a href="#affiches">Affiches</a><a href="#catalogue">Catalogue</a><a href="#journal">Journal</a><a href="#a-voir">À voir</a><a href="#personnes">Personnes</a><a href="#stats">Stats</a>
  </nav>
@@ -376,7 +506,8 @@ const gap=i=>i.avg&&mine(i)?Math.abs(mine(i)-i.avg):-1;
 
 /* --- rendu --- */
 function card(i){const l=last(i),r=mine(i),rw=l?.rewatch;
- return `<button class="card" data-id="${i.id}">${pf(i)}${i.avg?`<span class="avg">${fr1(i.avg)}</span>`:''}${i.kind==='tv'?'<span class="kind">Série</span>':''}</div>
+ const g=TH[gk(i.genres)];
+ return `<button class="card" data-id="${i.id}"${g?` style="--gc:${g.a}"`:''}>${pf(i)}${i.avg?`<span class="avg">${fr1(i.avg)}</span>`:''}${i.kind==='tv'?'<span class="kind">Série</span>':''}</div>
  <span class="meta"><span class="stars${rw?' rw':''}">${stars(r)}</span>${i.liked?`<span class="hrt">${I.heart}</span>`:''}${i.views.length>1?`<span class="rwi" title="Revu ${i.views.length} fois">${I.rw}</span>`:''}</span>
  <span class="ct">${esc(i.title)}${i.year?' ('+esc(i.year)+')':''}</span></button>`}
 function render(){
@@ -435,7 +566,7 @@ function stats(seen){const all=seen.flatMap(i=>i.views.map(v=>({i,v}))),yr=Strin
 let cur=null;
 function openDetail(id,obj){const i=obj||S.items.find(x=>x.id===id);if(!i)return;cur=i;const l=last(i),r=mine(i),V=views(i).reverse();
  const per=(arr)=>arr.map(p=>`<a data-p="${esc(p.name)}">${esc(p.name)}</a>`).join(', ');
- $('#detail').innerHTML=`<div class="hero${i.backdrop?'':' blur'}" style="${i.backdrop||i.poster?`--img:url('${esc(i.backdrop||i.poster)}')`:''}"><button class="btn ic x" data-close aria-label="Fermer">${I.x}</button></div>
+ $('#detail').innerHTML=`<div class="hero${i.backdrop?'':' blur'}" style="${i.backdrop||i.poster?`--img:url('${esc(i.backdrop||i.poster)}')`:''}"><span class="tint"></span><div class="grid3d"></div><canvas class="fx"></canvas><button class="btn ic x" data-close aria-label="Fermer">${I.x}</button></div>
  <div class="dg">${pf(i)}</div><div>
   <h2>${esc(i.title)}</h2>
   <div class="sub"><span>${esc(i.year)}</span><span>${i.kind==='tv'?'Série'+(i.seasons?', '+i.seasons+' saisons':''):'Film'}</span>${i.runtime?`<span>${i.runtime} min${i.kind==='tv'?' par épisode':''}</span>`:''}${i.directors?.length?`<span>${i.kind==='tv'?'Créée par':'De'} ${per(i.directors)}</span>`:''}</div>
@@ -454,7 +585,7 @@ function openDetail(id,obj){const i=obj||S.items.find(x=>x.id===id);if(!i)return
   ${i.directors?.length?`<div class="dsec"><h3>${i.kind==='tv'?'Création':'Réalisation'}</h3><div class="cast">${i.directors.map(p=>`<button class="pp" data-p="${esc(p.name)}">${av(p.name,p.photo)}<b style="font-size:14px">${esc(p.name)}</b></button>`).join('')}</div></div>`:''}
   <div class="dsec"><h3>Mes visionnages</h3>${V.length?`<ul class="views">${V.map(v=>`<li><b>${parse(v.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</b><span class="stars${v.rewatch?' rw':''}">${stars(v.rating)||'sans note'}</span>${v.rewatch?'<span class="rwi">Revu</span>':''}<button class="del" data-v="${v.id}">Supprimer</button>${v.review?`<p>${esc(v.review)}</p>`:''}</li>`).join('')}</ul>`:'<p class="note">Pas encore vu.</p>'}</div>
  </div>`;
- if(!$('#detail').open)$('#detail').showModal()}
+ if(!$('#detail').open)$('#detail').showModal();themeDetail(i)}
 
 /* --- note & ajout --- */
 let pend=null,rate=0;
@@ -553,7 +684,81 @@ $('#cMore').addEventListener('click',()=>{CAT.n+=60;renderCat()});
 
 function route(){const h=location.hash.slice(1)||'affiches';const ok=['affiches','catalogue','journal','a-voir','personnes','stats'].includes(h)?h:'affiches';
  $$('.view').forEach(v=>v.hidden=v.id!=='v-'+ok);$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+ok));$('#bar').hidden=ok==='stats'||ok==='personnes'||ok==='catalogue';if(ok==='catalogue')loadCat();
- $('#bar').style.display=$('#bar').hidden?'none':''}
+ $('#bar').style.display=$('#bar').hidden?'none':'';enterView(ok)}
+
+/* --- v2 : thèmes par genre, particules, relief --- */
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches,FINE=matchMedia('(hover:hover) and (pointer:fine)').matches;
+const TH={horreur:{a:'#e0262f',b:'#5a0a0f',fx:'fog',l:'Horreur'},sf:{a:'#22e6ff',b:'#ff2bd6',fx:'warp',l:'Science-fiction'},anim:{a:'#ffb800',b:'#ff4fa3',fx:'bubbles',l:'Animation'},
+ western:{a:'#e0a050',b:'#7a4a1e',fx:'dust',l:'Western'},guerre:{a:'#a4b06a',b:'#3c4227',fx:'ash',l:'Guerre'},musique:{a:'#c06bff',b:'#ff6b9a',fx:'eq',l:'Musique'},
+ fantasy:{a:'#b58cff',b:'#ffd36b',fx:'sparkle',l:'Fantastique'},noir:{a:'#e9e4da',b:'#5f6b7a',fx:'rain',l:'Polar'},action:{a:'#ff6a1a',b:'#ffcc33',fx:'embers',l:'Action'},
+ comedie:{a:'#ffd02e',b:'#2ec5ff',fx:'confetti',l:'Comédie'},romance:{a:'#ff5c93',b:'#ffb3c8',fx:'hearts',l:'Romance'},doc:{a:'#9fd3b0',b:'#4b6b5a',fx:'',l:'Documentaire'},drame:{a:'#7da7ff',b:'#2c3d66',fx:'bokeh',l:'Drame'}};
+const GR=[['anim',/anim|dessin/],['horreur',/horr|epouvant|slasher|zombie|gore/],['sf',/scien|sci-fi|cyberpunk|space|spatial|dystop/],['western',/western/],['guerre',/guerre|\bwar\b|militaire/],
+ ['musique',/musical|music|musique|danse/],['fantasy',/fantas|merveil|magie|conte|super-?h/],['noir',/thriller|polic|crime|crimin|noir|gangster|mafia|espion|spy|myst|suspense|juridique|legal/],
+ ['action',/action|aventure|adventure|arts martiaux|catastroph|disaster|casse/],['comedie',/comed|humour|burlesque|parod/],['romance',/romanc|romant|amour/],['doc',/document|biograph/],['drame',/drame|drama|dramatique/]];
+function gk(gs){const s=(gs||[]).join(' | ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');if(!s)return'';for(const[k,r]of GR)if(r.test(s))return k;return''}
+const buzz=(ms=8)=>{try{navigator.userActivation?.isActive&&navigator.vibrate?.(ms)}catch{}};
+let fxRun=0;
+function themeDetail(i){const D=$('#detail'),k=gk(i.genres),t=TH[k];
+ if(D.dataset.g!==k)D.dataset.g=k;D.style.setProperty('--acc',t?.a||'');D.style.setProperty('--acc2',t?.b||'');if(!t){D.style.removeProperty('--acc');D.style.removeProperty('--acc2')}
+ const h=D.querySelector('.dg h2');if(t)h.insertAdjacentHTML('beforebegin',`<div class="gtag">${t.l}</div>`);
+ if(k==='comedie'||k==='anim')h.innerHTML=[...h.textContent].map((c,n)=>`<span class="l" style="--k:${n}">${esc(c)}</span>`).join('');
+ D.querySelectorAll('.cast .pp').forEach((p,n)=>p.style.setProperty('--i',Math.min(n,14)));
+ $("#spot").style.setProperty("--amb",t?.a||"#ff7a3d");
+ (0,particles)(D.querySelector('.fx'),t?.fx||'bokeh',t?.a||'#ff8a4c',t?.b||'#5aa8ff')}
+function particles(cv,type,a,b){const id=++fxRun;if(RM||!cv||!type)return;const x=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
+ let W,H;const size=()=>{W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)};size();
+ const R=(m,M)=>m+Math.random()*(M-m),pal=[a,b,'#ffffff','#7a5cff','#22d3ee'];
+ const N={fog:14,warp:140,bubbles:18,dust:70,ash:60,eq:36,sparkle:60,rain:120,embers:70,confetti:90,hearts:22,bokeh:18}[type]||40;
+ const mk=(p={},init)=>{const f={
+  fog:()=>({x:R(-100,W),y:R(0,H),r:R(60,150),vx:R(.1,.4),vy:R(-.05,.05),c:b}),
+  warp:()=>({x:R(-1,1),y:R(-1,1),z:R(.05,1),c:Math.random()<.5?a:b}),
+  bubbles:()=>({x:R(0,W),y:init?R(0,H/2):-30,r:R(8,26),vx:R(-1.5,1.5),vy:R(0,2),c:pal[~~R(0,5)]}),
+  dust:()=>({x:R(0,W),y:R(0,H),r:R(.5,2.2),vx:R(.2,1),vy:R(-.2,.2),c:a,t:R(0,6)}),
+  ash:()=>({x:R(0,W),y:init?R(0,H):-10,r:R(1,3),vx:R(-.3,.3),vy:R(.3,1),c:'#bbbbaa',t:R(0,6)}),
+  eq:()=>({t:R(0,6),s:R(1,3)}),
+  sparkle:()=>({x:R(0,W),y:R(0,H),r:R(2,6),vy:R(-.4,-.1),t:R(0,6),c:Math.random()<.6?b:a}),
+  rain:()=>({x:R(-H,W),y:init?R(0,H):R(-40,0),l:R(10,26),v:R(9,16),c:a}),
+  embers:()=>({x:R(0,W),y:init?R(0,H):H+10,r:R(1,3.2),vx:R(-.5,.5),vy:R(-2.4,-.6),t:R(0,6),c:Math.random()<.6?a:b}),
+  confetti:()=>({x:R(0,W),y:init?R(-H,H):-10,w:R(5,10),h:R(3,6),vx:R(-.8,.8),vy:R(1,2.6),a:R(0,6),va:R(-.15,.15),c:pal[~~R(0,5)]}),
+  hearts:()=>({x:R(0,W),y:init?R(0,H):H+20,r:R(5,13),vy:R(-1.2,-.4),t:R(0,6),c:Math.random()<.6?a:b}),
+  bokeh:()=>({x:R(0,W),y:R(0,H),r:R(20,70),vx:R(-.2,.2),vy:R(-.15,.15),t:R(0,6),c:Math.random()<.6?a:b})}[type];return Object.assign(p,f?f():{})};
+ const P=Array.from({length:N},()=>mk({},1));
+ const heart=(px,py,r)=>{x.beginPath();x.moveTo(px,py+r*.3);x.bezierCurveTo(px,py-r*.3,px-r,py-r*.3,px-r,py+r*.2);x.bezierCurveTo(px-r,py+r*.7,px,py+r,px,py+r*1.3);x.bezierCurveTo(px,py+r,px+r,py+r*.7,px+r,py+r*.2);x.bezierCurveTo(px+r,py-r*.3,px,py-r*.3,px,py+r*.3);x.fill()};
+ let T=0;const tick=()=>{if(id!==fxRun||!cv.isConnected||!$('#detail').open)return;if(cv.clientWidth!==W)size();T++;x.clearRect(0,0,W,H);
+  for(const p of P){x.globalAlpha=1;x.fillStyle=p.c;x.strokeStyle=p.c;
+   switch(type){
+   case'fog':{p.x+=p.vx;p.y+=p.vy;if(p.x-p.r>W)p.x=-p.r;const g=x.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);g.addColorStop(0,p.c+'88');g.addColorStop(1,p.c+'00');x.fillStyle=g;x.globalAlpha=Math.random()<.01?.2:.9;x.fillRect(p.x-p.r,p.y-p.r,p.r*2,p.r*2);break}
+   case'warp':{const z0=p.z;p.z-=.012;if(p.z<=.02){mk(p);p.z=1}const sx=W/2+p.x/p.z*W*.3,sy=H/2+p.y/p.z*H*.3,ox=W/2+p.x/z0*W*.3,oy=H/2+p.y/z0*H*.3;x.globalAlpha=Math.min(1,(1-p.z)*1.4);x.lineWidth=(1-p.z)*2.5;x.beginPath();x.moveTo(ox,oy);x.lineTo(sx,sy);x.stroke();break}
+   case'bubbles':{p.vy+=.12;p.x+=p.vx;p.y+=p.vy;if(p.y+p.r>H){p.y=H-p.r;p.vy*=-.82}if(p.x<p.r||p.x>W-p.r)p.vx*=-1;x.globalAlpha=.55;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();x.globalAlpha=.8;x.fillStyle='#fff';x.beginPath();x.arc(p.x-p.r*.35,p.y-p.r*.35,p.r*.22,0,7);x.fill();break}
+   case'dust':{p.t+=.02;p.x+=p.vx;p.y+=p.vy+Math.sin(p.t)*.3;if(p.x>W)p.x=0;x.globalAlpha=.35+.35*Math.sin(p.t*2);x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();break}
+   case'ash':{p.t+=.03;p.x+=p.vx+Math.sin(p.t)*.4;p.y+=p.vy;if(p.y>H)mk(p);x.globalAlpha=.5;x.fillRect(p.x,p.y,p.r,p.r*.6);break}
+   case'eq':{const n=P.indexOf(p),bw=W/N,h=(.25+.6*Math.abs(Math.sin(T*.04*p.s+p.t)))*H*.32;const g=x.createLinearGradient(0,H,0,H-h);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.globalAlpha=.22;x.fillRect(n*bw+2,H-h,bw-4,h);break}
+   case'sparkle':{p.t+=.06;p.y+=p.vy;if(p.y<-10){p.y=H+10;p.x=R(0,W)}const s=p.r*(.5+.5*Math.sin(p.t));x.globalAlpha=.4+.6*Math.abs(Math.sin(p.t));x.beginPath();x.moveTo(p.x,p.y-s*2);x.quadraticCurveTo(p.x,p.y,p.x+s*2,p.y);x.quadraticCurveTo(p.x,p.y,p.x,p.y+s*2);x.quadraticCurveTo(p.x,p.y,p.x-s*2,p.y);x.quadraticCurveTo(p.x,p.y,p.x,p.y-s*2);x.fill();break}
+   case'rain':{p.x+=p.v*.3;p.y+=p.v;if(p.y>H)mk(p);x.globalAlpha=.35;x.lineWidth=1;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x-p.l*.3,p.y-p.l);x.stroke();break}
+   case'embers':{p.t+=.1;p.x+=p.vx+Math.sin(p.t)*.5;p.y+=p.vy;if(p.y<-10)mk(p);x.globalAlpha=.25;x.beginPath();x.arc(p.x,p.y,p.r*3,0,7);x.fill();x.globalAlpha=.6+.4*Math.sin(p.t*3);x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();break}
+   case'confetti':{p.x+=p.vx;p.y+=p.vy;p.a+=p.va;if(p.y>H+10)mk(p);x.save();x.translate(p.x,p.y);x.rotate(p.a);x.scale(1,Math.cos(p.a*3));x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();break}
+   case'hearts':{p.t+=.03;p.y+=p.vy;if(p.y<-30)mk(p);x.globalAlpha=Math.min(.7,p.y/H);heart(p.x+Math.sin(p.t)*12,p.y,p.r);break}
+   case'bokeh':{p.t+=.01;p.x+=p.vx;p.y+=p.vy;if(p.x<-80)p.x=W+80;if(p.x>W+80)p.x=-80;x.globalAlpha=.12+.08*Math.sin(p.t);x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();break}}}
+  requestAnimationFrame(tick)};tick()}
+$('#detail').addEventListener('close',()=>{fxRun++;$('#spot').style.removeProperty('--amb')});
+/* relief au survol */
+if(FINE){document.body.insertAdjacentHTML('afterbegin','<div id="spot"></div>');const sp=$('#spot');let last=null;
+ addEventListener('pointermove',e=>{sp.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;
+  const c=e.target.closest?.('.card,.dg>.pf');const p=c&&(c.classList.contains('pf')?c:c.querySelector('.pf'));
+  if(last&&last!==p){last.classList.remove('tilt');last.style.removeProperty('--rx');last.style.removeProperty('--ry')}last=p;if(!p||RM)return;
+  const r=p.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height,m=p.closest('.dg')?10:14;
+  p.classList.add('tilt');p.style.setProperty('--ry',((u-.5)*m)+'deg');p.style.setProperty('--rx',((.5-v)*m)+'deg');p.style.setProperty('--gx',u*100+'%');p.style.setProperty('--gy',v*100+'%');
+  const gc=c.style?.getPropertyValue('--gc');if(gc&&!$('#detail').open)sp.style.setProperty('--amb',gc)},{passive:true})}
+else document.body.insertAdjacentHTML('afterbegin','<div id="spot" hidden></div>');
+addEventListener('click',e=>{if(e.target.closest('.btn,.chip,.card,.sw,nav a'))buzz()});
+/* transitions de vue + pastille de nav */
+$('#nav').insertAdjacentHTML('afterbegin','<span id="pill"></span>');
+function pill(){const a=$('#nav a[aria-current]'),p=$('#pill');if(!a)return;p.style.width=a.offsetWidth+'px';p.style.transform=`translateX(${a.offsetLeft}px)`}
+addEventListener('resize',pill);document.fonts?.ready.then(pill);
+let prevView='';
+function enterView(ok){pill();if(ok===prevView)return;prevView=ok;const v=$('#v-'+ok);if(!v||RM)return;
+ v.classList.remove('enter');void v.offsetWidth;v.querySelectorAll('.card,.row,.pp,.tile,.hb').forEach((c,n)=>n<40&&c.style.setProperty('--i',n));v.classList.add('enter');
+ clearTimeout(v._t);v._t=setTimeout(()=>v.classList.remove('enter'),2200)}
 addEventListener('hashchange',route);
 route();render();
 enrichAll(S.items.filter(i=>i.needs));
