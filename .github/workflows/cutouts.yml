@@ -1,0 +1,34 @@
+name: Détourages
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Catalogue]
+    types: [completed]
+  schedule:
+    - cron: "30 1 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: cutouts
+  cancel-in-progress: false
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 260
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q "rembg[cpu]" pillow requests
+      - run: python -u build_cutouts.py
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          BUDGET: "210"
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add a
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Détourages d'acteurs"
+          for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 10; done

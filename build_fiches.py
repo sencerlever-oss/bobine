@@ -292,6 +292,9 @@ def main():
             lgs = sorted(im.get("logos") or [], key=lambda x: (x.get("iso_639_1") != "fr", x.get("iso_639_1") != "en"))
             if lgs:
                 sc["lg"] = "https://image.tmdb.org/t/p/w500" + lgs[0]["file_path"]
+            cr = tmdb(path + ("/credits" if kind == "movie" else "/aggregate_credits"), language="fr-FR") or {}
+            o["c3"] = [[c["id"], c["name"], c.get("character") or ((c.get("roles") or [{}])[0].get("character") or ""), c["profile_path"]]
+                       for c in (cr.get("cast") or []) if c.get("profile_path")][:3]
             for lang in ("fr-FR", "en-US"):
                 for v in (tmdb(path + "/videos", language=lang) or {}).get("results", []):
                     if v.get("site") == "YouTube" and v.get("type") in ("Trailer", "Teaser") and v["key"] not in sc["yt"]:
