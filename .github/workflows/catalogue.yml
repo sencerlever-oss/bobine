@@ -7,6 +7,9 @@ on:
     paths: ["build_catalogue.py", "build_fiches.py", ".github/workflows/catalogue.yml"]
 permissions:
   contents: write
+concurrency:
+  group: catalogue
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
