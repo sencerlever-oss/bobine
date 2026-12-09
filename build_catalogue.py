@@ -77,7 +77,7 @@ def build(classes, minlinks):
             src = pg.get("thumbnail", {}).get("source", "")
             r = by.get(pg.get("title")) or by.get(back.get(pg.get("title"), ""))
             if r and src:
-                r["i"] = src.replace(PREFIX, "").split("?")[0]
+                r["i"] = src.replace("https://thumb.wikimedia.org/wikipedia/", PREFIX).replace(PREFIX, "").split("?")[0]
     out = sorted(rows.values(), key=lambda r: -r["p"])
     return [[r["q"], r["t"], r["y"], r["p"], r["r"], r["i"]] for r in out]
 
