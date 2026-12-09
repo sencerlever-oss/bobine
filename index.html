@@ -233,9 +233,9 @@ dialog[open]{animation:pop .22s cubic-bezier(.2,.8,.2,1)}
 
 <dialog id="settings"><div class="dh"><h2>Réglages</h2><button class="btn ic" data-close aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div class="db">
-  <label class="field">Clé API TMDB (gratuite sur themoviedb.org) : notes publiques des films, acteurs avec photos, images de fond
+  <label class="field">Clé API TMDB, facultative (gratuite sur themoviedb.org) : images de fond et rôles des acteurs
    <input id="sKey" placeholder="Clé v3 ou jeton de lecture v4" autocomplete="off"></label>
-  <p class="note">Sans clé : films via iTunes (affiche, réalisateur), séries via TVmaze (affiche, note, acteurs).</p>
+  <p class="note">Sans clé : films via Wikidata et Wikipédia (affiche, réalisateur, acteurs, note IMDb), séries via TVmaze (affiche, note, acteurs).</p>
   <label class="field">Thème<select id="sTheme"><option value="">Comme le système</option><option value="dark">Sombre</option><option value="light">Clair</option></select></label>
   <label class="field">Taille des affiches<input type="range" id="sSize" min="100" max="240" step="10"></label>
   <label class="check"><input type="checkbox" id="sAvg"> Note publique sur les affiches</label>
@@ -280,16 +280,15 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(
 /* --- données en ligne --- */
 const j=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
 const IMG=(p,w='w342')=>p?'https://image.tmdb.org/t/p/'+w+p:'';
-const art=u=>u?u.replace(/\/\d+x\d+bb\./,'/400x600bb.'):'';
 const strip=h=>(h||'').replace(/<[^>]+>/g,'');
 function tm(path,params={}){const k=(S.settings.tmdb||'').trim();const u=new URL('https://api.themoviedb.org/3'+path);u.searchParams.set('language','fr-FR');
  for(const[a,b]of Object.entries(params))u.searchParams.set(a,b);const o={};if(k.startsWith('eyJ'))o.headers={Authorization:'Bearer '+k};else u.searchParams.set('api_key',k);return j(u,o)}
 async function search(q){
  if(S.settings.tmdb){const d=await tm('/search/multi',{query:q,include_adult:'false'});
   return d.results.filter(r=>r.media_type==='movie'||r.media_type==='tv').slice(0,18).map(r=>({src:'tmdb',id:r.id,kind:r.media_type,title:r.title||r.name,year:(r.release_date||r.first_air_date||'').slice(0,4),poster:IMG(r.poster_path,'w185'),avg:r.vote_average}))}
- const[a,b]=await Promise.allSettled([j('https://v3.sg.media-imdb.com/suggestion/x/'+encodeURIComponent(q.toLowerCase().trim())+'.json'),j('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q))]);
+ const[a,b]=await Promise.allSettled([wdSearch(q),j('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q))]);
  const out=[];
- if(a.status==='fulfilled')for(const r of a.value.d||[])if(r.qid==='movie'&&/^tt/.test(r.id))out.push({src:'imdb',id:r.id,kind:'movie',title:r.l,year:String(r.y||''),poster:r.i?ia(r.i.imageUrl):'',s:r.s});
+ if(a.status==='fulfilled')out.push(...a.value);
  if(b.status==='fulfilled')for(const{show:s}of b.value.slice(0,6))out.push({src:'tvmaze',id:s.id,kind:'tv',title:s.name,year:(s.premiered||'').slice(0,4),poster:s.image?.medium||'',avg:s.rating?.average});
  if(!out.length&&a.status==='rejected'&&b.status==='rejected')throw a.reason;return out}
 async function details(r){
@@ -302,10 +301,23 @@ async function details(r){
    directors:crew.filter(c=>c.type==='Creator').slice(0,3).map(c=>({name:c.person.name,photo:c.person.image?.medium||''})),cast:cast.slice(0,14).map(c=>({name:c.person.name,role:c.character?.name||'',photo:c.person.image?.medium||''}))}}
  return film(r)}
 const W='https://www.wikidata.org/w/api.php?format=json&origin=*&';
+const LB=(e,k)=>e[k]?.fr?.value||e[k]?.en?.value||e[k]?.mul?.value||'';
+async function wdSearch(q){
+ const s=await j(W+'action=query&list=search&srlimit=14&srsearch='+encodeURIComponent(q+' haswbstatement:P57'));
+ const ids=s.query.search.map(x=>x.title);if(!ids.length)return[];
+ const E=(await j(W+'action=wbgetentities&props=labels|descriptions|sitelinks&languages=fr|en|mul&ids='+ids.join('|'))).entities;
+ const rows=ids.map(id=>E[id]).filter(e=>e&&!/série|series|épisode|episode|saison|season/i.test(LB(e,'descriptions'))).map(e=>({src:'wd',id:e.id,kind:'movie',title:LB(e,'labels'),year:(((e.descriptions?.fr?.value||'')+' '+(e.descriptions?.en?.value||'')).match(/(18|19|20)\d\d/)||[''])[0],poster:'',pop:Object.keys(e.sitelinks||{}).length,en:e.sitelinks?.enwiki?.title,fr:e.sitelinks?.frwiki?.title}));
+ const Q=nm(q);rows.sort((a,b)=>(nm(b.title)===Q)-(nm(a.title)===Q)||b.pop-a.pop);
+ try{await posters(rows)}catch(_){}return rows}
+async function posters(rows){
+ for(const k of['en','fr']){const need=rows.filter(r=>!r.poster&&r[k]);if(!need.length)continue;
+  const d=await j(`https://${k}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=500&pilicense=any&redirects=1&titles=`+encodeURIComponent(need.map(r=>r[k]).join('|')));
+  const map={};for(const n of d.query?.normalized||[])map[n.to]=n.from;for(const n of d.query?.redirects||[])map[n.to]=map[n.from]||n.from;
+  for(const pg of Object.values(d.query?.pages||{})){const src=pg.thumbnail?.source;if(!src)continue;for(const r of need)if(r[k]===pg.title||r[k]===map[pg.title])r.poster=src}}}
 async function film(r){
  const o={src:'imdb',sid:r.id,kind:'movie',title:r.title,year:r.year,poster:r.poster||'',backdrop:'',avg:null,overview:'',genres:[],runtime:null,directors:[],cast:(r.s||'').split(', ').filter(Boolean).map(n=>({name:n,role:'',photo:''}))};
- const q=(await j(W+'action=query&list=search&srsearch=haswbstatement:P345='+r.id)).query.search[0]?.title;if(!q)return o;
- const e=(await j(W+'action=wbgetentities&props=claims|sitelinks|labels&languages=fr&ids='+q)).entities[q],cl=e.claims||{};
+ const q=r.src==='wd'?r.id:(await j(W+'action=query&list=search&srsearch=haswbstatement:P345='+r.id)).query.search[0]?.title;if(!q)return o;if(r.src==='wd'){o.src='wd';o.sid=q}
+ const e=(await j(W+'action=wbgetentities&props=claims|sitelinks|labels&languages=fr|en|mul&ids='+q)).entities[q],cl=e.claims||{};
  const C=p=>(cl[p]||[]).map(c=>c.mainsnak.datavalue?.value).filter(Boolean),ids=p=>C(p).map(x=>x.id).filter(Boolean);
  const dirs=ids('P57').slice(0,3),cast=ids('P161').slice(0,14),gen=ids('P136').slice(0,4),all=[...new Set([...dirs,...cast,...gen])];
  if(all.length){const E=(await j(W+'action=wbgetentities&props=labels|claims&languages=fr|en|mul&ids='+all.join('|'))).entities;
@@ -317,11 +329,14 @@ async function film(r){
  const d=C('P2047')[0];if(d)o.runtime=Math.round(Math.abs(+d.amount));
  const sc=(cl.P444||[]).map(c=>({v:/^([\d.]+)\/10$/.exec(c.mainsnak.datavalue?.value||''),by:c.qualifiers?.P447?.[0]?.datavalue?.value?.id})).filter(x=>x.v);
  const best=sc.find(x=>x.by==='Q37312')||sc[0];if(best)o.avg=+best.v[1];
- if(e.labels?.fr?.value)o.title=e.labels.fr.value;
+ if(LB(e,'labels'))o.title=LB(e,'labels');
+ const py=C('P577')[0]?.time;if(py&&!o.year)o.year=py.slice(1,5);
+ if(!o.poster){const t={en:e.sitelinks?.enwiki?.title,fr:e.sitelinks?.frwiki?.title,poster:''};try{await posters([t])}catch(_){}o.poster=t.poster}
  const fw=e.sitelinks?.frwiki?.title;if(fw){try{o.overview=(await j('https://fr.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(fw.replace(/ /g,'_')))).extract||''}catch(_){}}
  return o}
-const ia=u=>u.replace(/\._V1_.*\.jpg$/,'._V1_QL75_UX400_.jpg');
-async function enrich(it){const rs=await search(it.title);const m=rs.find(r=>r.kind===it.kind&&r.year===it.year)||rs.find(r=>r.kind===it.kind);if(!m)return;
+const nm=t=>(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+async function enrich(it){const rs=(await search(it.title)).filter(r=>r.kind===it.kind),T=nm(it.title);
+ const m=rs.find(r=>nm(r.title)===T&&r.year===it.year)||rs.find(r=>nm(r.title)===T)||rs.find(r=>r.year===it.year&&nm(r.title).includes(T))||rs[0];if(!m)return;
  const d=await details(m);const keepTitle=it.title;Object.assign(it,d,{needs:false});if(!it.title)it.title=keepTitle}
 async function enrichAll(list){for(const it of list){try{await enrich(it);save();render()}catch(e){console.warn(e)}}}
 const wikiQ=new Set();
@@ -406,8 +421,8 @@ function stats(seen){const all=seen.flatMap(i=>i.views.map(v=>({i,v}))),yr=Strin
  <div><h2>Par mois</h2><div class="hist m">${mo.map(m=>`<div>${m.n||''}<i style="height:${m.n/mm*100}%"></i></div>`).join('')}</div><div class="hl">${mo.map(m=>`<span>${esc(m.l.replace('.',''))}</span>`).join('')}</div></div>
  <div><h2>Genres</h2>${G.map(([g,n])=>`<div class="hb"><span>${esc(g)}</span><span class="t"><i style="width:${n/gx*100}%"></i></span><em>${n}</em></div>`).join('')||'<p class="note">Pas encore de genres.</p>'}</div>
  <div><h2>Réalisateurs les plus vus</h2>${D.map(top).join('')||'<p class="note">Rien encore.</p>'}</div>
- <div><h2>Acteurs les plus vus</h2>${C.map(top).join('')||'<p class="note">Rien encore (clé TMDB pour les films).</p>'}</div>
- <div><h2>Là où je diffère du public</h2>${gaps.map(({i,d})=>`<div class="hb" data-id="${i.id}" style="cursor:pointer"><span>${esc(i.title)}</span><span class="stars">${stars(mine(i))}</span><em>${d>0?'+':''}${fr1(d)}</em></div>`).join('')||'<p class="note">Il faut des notes publiques (séries, ou films avec la clé TMDB).</p>'}</div></div>`}
+ <div><h2>Acteurs les plus vus</h2>${C.map(top).join('')||'<p class="note">Rien encore.</p>'}</div>
+ <div><h2>Là où je diffère du public</h2>${gaps.map(({i,d})=>`<div class="hb" data-id="${i.id}" style="cursor:pointer"><span>${esc(i.title)}</span><span class="stars">${stars(mine(i))}</span><em>${d>0?'+':''}${fr1(d)}</em></div>`).join('')||'<p class="note">Il faut des titres notés avec une note publique.</p>'}</div></div>`}
 
 /* --- fiche --- */
 let cur=null;
@@ -477,7 +492,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(t.closest('#dLike')){cur.liked=!cur.liked;save();render();openDetail(cur.id)}
  else if(t.closest('#dWatch')){cur.watch=!cur.watch;save();render();openDetail(cur.id)}
  else if(t.closest('#dRef')){const b=t.closest('#dRef');b.disabled=true;b.textContent='Actualisation…';
-  try{if(cur.src&&cur.sid&&!(cur.src==='imdb'&&S.settings.tmdb)){Object.assign(cur,await details({src:cur.src,id:cur.sid,kind:cur.kind,title:cur.title,year:cur.year,poster:cur.poster}))}else await enrich(cur);cur.needs=false;save();render();openDetail(cur.id);toast('Infos à jour')}catch(err){toast('Échec : '+err.message);b.disabled=false;b.textContent='Actualiser les infos'}}
+  try{if(cur.src&&cur.sid&&!(cur.src!=='tmdb'&&cur.kind==='movie'&&S.settings.tmdb)){Object.assign(cur,await details({src:cur.src,id:cur.sid,kind:cur.kind,title:cur.title,year:cur.year,poster:cur.poster}))}else await enrich(cur);cur.needs=false;save();render();openDetail(cur.id);toast('Infos à jour')}catch(err){toast('Échec : '+err.message);b.disabled=false;b.textContent='Actualiser les infos'}}
  else if(t.closest('#dDel')){const b=t.closest('#dDel');if(b.dataset.ok){S.items=S.items.filter(x=>x!==cur);save();render();$('#detail').close();toast('Supprimé')}else{b.dataset.ok=1;b.textContent='Confirmer la suppression'}}
  else if(t.closest('.del')){cur.views=cur.views.filter(v=>v.id!==t.closest('.del').dataset.v);save();render();openDetail(cur.id)}});
 $('#stats').addEventListener('click',e=>{const h=e.target.closest('.hb[data-id]');if(h)openDetail(h.dataset.id)});
@@ -486,7 +501,7 @@ $('#q').addEventListener('input',e=>{F.q=e.target.value;render()});
 for(const[id,k]of[['#fKind','kind'],['#fGenre','genre'],['#fYear','year'],['#fSort','sort']])$(id).addEventListener('change',e=>{F[k]=e.target.value;render()});
 $$('.chip').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.t;F[k]=!F[k];b.setAttribute('aria-pressed',F[k]);render()}));
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;F.role=b.dataset.r;$$('#seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
-$('#addBtn').addEventListener('click',()=>{$('#srcNote').textContent=S.settings.tmdb?'Source : TMDB':'Source : iTunes pour les films, TVmaze pour les séries. Ajoute une clé TMDB dans les réglages pour plus d\'infos.';$('#add').showModal();$('#sq').focus()});
+$('#addBtn').addEventListener('click',()=>{$('#srcNote').textContent=S.settings.tmdb?'Source : TMDB':'Source : Wikidata et Wikipédia pour les films, TVmaze pour les séries.';$('#add').showModal();$('#sq').focus()});
 $('#clearSample').addEventListener('click',()=>{S.items=S.items.filter(i=>!i.sample);save();render()});
 
 const ST=S.settings;
