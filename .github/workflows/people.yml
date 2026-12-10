@@ -1,0 +1,37 @@
+name: Personnes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [build_people.py, .github/workflows/people.yml]
+  workflow_run:
+    workflows: [Catalogue]
+    types: [completed]
+  schedule:
+    - cron: "0 3 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: people
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - run: python -u build_people.py
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          BUDGET: "190"
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add p
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Pages personne"
+          for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 10; done
