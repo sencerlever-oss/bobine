@@ -526,6 +526,15 @@ select option{background:var(--panel);color:var(--ink)}
 #pill{box-shadow:none}.btn.pri,#detail .btn.pri{box-shadow:0 6px 16px -8px rgba(0,0,0,.6)}
 #detail .dg>.pf{box-shadow:0 30px 60px -20px #000,0 0 0 1px color-mix(in oklab,var(--ink) 12%,transparent)}
 .av:hover,.pp:hover .av{box-shadow:0 14px 30px -12px rgba(0,0,0,.7)}
+
+.cst .ac:not(.nc) img{-webkit-mask:linear-gradient(#000 70%,transparent 98%);mask:linear-gradient(#000 70%,transparent 98%)}
+.cst .sn{font-size:clamp(24px,3.4vw,34px)}
+.cst .sdots b{width:30px;height:4px;background:rgba(255,255,255,.28)}
+#detail .acts #dRef,#detail .acts #dDel{background:none;border-color:transparent;padding-inline:8px;font-size:13px;font-weight:500;color:var(--mute,#aaa)}
+#detail .acts #dDel{color:#e8697a}
+#detail .acts #dRef:hover,#detail .acts #dDel:hover{background:rgba(255,255,255,.06)}
+
+.top .av{flex:0 0 44px}
 </style>
 </head>
 <body>
@@ -1087,7 +1096,7 @@ function castStage(D,i,R,ok){D.querySelector('.cst')?.remove();
  let lt=0;const loop=t=>{if(!ok()||!sec.isConnected){io.disconnect();clearInterval(auto);return}requestAnimationFrame(loop);if(!vis||document.hidden||t-lt<33)return;lt=t;if(cv.width!==(st.clientWidth*Math.min(1,devicePixelRatio)|0))size();draw(t)};requestAnimationFrame(loop)}
 
 function fitTitle(h){if(!h||!h.isConnected)return;h.style.fontSize='';let fs=parseFloat(getComputedStyle(h).fontSize);const min=fs*.4;let n=0;while(n++<40&&fs>min&&h.scrollWidth>h.clientWidth+1){fs*=.95;h.style.fontSize=fs.toFixed(1)+'px'}}
-const fitDetail=()=>{const h=$('#detail .dg h2');fitTitle(h);document.fonts?.ready.then(()=>fitTitle(h))};
+const fitDetail=()=>{const h=$('#detail .dg h2');fitTitle(h);const pa=()=>{const hi=$('#detail .hero .hint'),am=$('#detail .amb');if(am)am.style.right=(hi&&hi.offsetWidth&&getComputedStyle(hi).display!='none'&&hi.offsetTop<60?hi.offsetWidth+72:64)+'px'};pa();document.fonts?.ready.then(()=>{fitTitle(h);pa()})};
 addEventListener('resize',()=>{if($('#detail').open)fitTitle($('#detail .dg h2'))});
 const PER=new Map(),TYPES={Q11424:'f',Q24856:'f',Q506240:'f',Q202866:'f',Q24862:'f',Q5398426:'s',Q581714:'s',Q1259759:'s',Q526877:'s'};
 function personData(name){if(PER.has(name))return PER.get(name);const pr=(async()=>{
@@ -1329,7 +1338,7 @@ else document.body.insertAdjacentHTML('afterbegin','<div id="spot" hidden></div>
 addEventListener('click',e=>{if(e.target.closest('.btn,.chip,.card,.sw,nav a'))buzz()});
 /* transitions de vue + pastille de nav */
 $('#nav').insertAdjacentHTML('afterbegin','<span id="pill"></span>');
-function pill(){const a=$('#nav a[aria-current]'),p=$('#pill');if(!a)return;p.style.width=a.offsetWidth+'px';p.style.transform=`translateX(${a.offsetLeft}px)`}
+addEventListener('resize',()=>pill());document.fonts?.ready.then(()=>pill());function pill(){const a=$('#nav a[aria-current]'),p=$('#pill');if(!a)return;p.style.width=a.offsetWidth+'px';p.style.transform=`translateX(${a.offsetLeft}px)`}
 addEventListener('resize',pill);document.fonts?.ready.then(pill);
 let prevView='';
 function enterView(ok){pill();if(ok===prevView)return;prevView=ok;const v=$('#v-'+ok);if(!v||RM)return;
@@ -1337,7 +1346,7 @@ function enterView(ok){pill();if(ok===prevView)return;prevView=ok;const v=$('#v-
  clearTimeout(v._t);v._t=setTimeout(()=>v.classList.remove('enter'),2200)}
 addEventListener('hashchange',route);
 /* nouvelle version en ligne : rechargement automatique */
-const VER='10';fetch(location.pathname,{cache:'no-cache'}).then(r=>r.text()).then(t=>{const v=t.match(/const VER='(\d+)'/)?.[1];if(v&&v!==VER&&sessionStorage.bv!==v){sessionStorage.bv=v;location.reload()}}).catch(()=>{});
+const VER='11';fetch(location.pathname,{cache:'no-cache'}).then(r=>r.text()).then(t=>{const v=t.match(/const VER='(\d+)'/)?.[1];if(v&&v!==VER&&sessionStorage.bv!==v){sessionStorage.bv=v;location.reload()}}).catch(()=>{});
 route();render();
 enrichAll(S.items.filter(i=>i.needs));
 }
