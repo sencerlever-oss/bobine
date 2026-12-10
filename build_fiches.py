@@ -305,7 +305,7 @@ def main():
         cand, sc["yt"] = sc["yt"], []  # Wikidata : bandes-annonces presque toujours bloquées hors YouTube
         for v in cand[:4]:
             ok = embeddable(v)
-            if ok:
+            if ok is not False:  # inconnu (YouTube bloque souvent les robots) : on garde la vidéo officielle TMDB
                 sc["yt"].append(v)
             if len(sc["yt"]) >= 2:
                 break
