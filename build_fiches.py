@@ -288,7 +288,10 @@ def main():
         if TMDB and tid:
             path = f"/{'movie' if kind == 'movie' else 'tv'}/{tid}"
             im = tmdb(path + "/images", include_image_language="fr,en,null") or {}
-            sc["bg"] = ["https://image.tmdb.org/t/p/w1280" + b["file_path"] for b in (im.get("backdrops") or [])[:8]] + sc["bg"]
+            bds = im.get("backdrops") or []
+            clean = [b for b in bds if not b.get("iso_639_1")]
+            bds = clean if len(clean) >= 2 else sorted(bds, key=lambda b: bool(b.get("iso_639_1")))
+            sc["bg"] = ["https://image.tmdb.org/t/p/w1280" + b["file_path"] for b in bds[:8]]
             lgs = sorted(im.get("logos") or [], key=lambda x: (x.get("iso_639_1") != "fr", x.get("iso_639_1") != "en"))
             if lgs:
                 sc["lg"] = "https://image.tmdb.org/t/p/w500" + lgs[0]["file_path"]
