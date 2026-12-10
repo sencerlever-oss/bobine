@@ -551,6 +551,21 @@ select option{background:var(--panel);color:var(--ink)}
 
 #person .pbio{white-space:pre-line}
 #detail .hero.imm .hint[data-on="1"]{bottom:104px}
+
+#detail .hero.imm .env .lay{inset:-4%;transform:translate(calc(var(--mx)*-3%),calc(var(--my)*-3%)) scale(var(--z,1))}
+.ptop .pgrid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr);overflow-x:auto;padding:6px 2px 10px;scrollbar-width:thin}
+.ptop{padding-bottom:12px}
+.pall{border-top:1px solid var(--line);padding-top:28px}
+.pc b{margin-top:4px}
+.pc small{font-size:13px;font-variant-numeric:tabular-nums;color:color-mix(in oklab,var(--ink) 55%,var(--mute))}
+.pcp>em{position:absolute;right:8px;top:8px;font-style:normal;font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);color:#fff}
+.pc[aria-busy=true] .pcp{opacity:.6}
+
+#detail .hero.imm .env .lay{background:none;isolation:isolate}
+#detail .hero.imm .env .lay::after{content:"";position:absolute;inset:4%;background:var(--img) center/contain no-repeat}
+#detail .hero.imm .env .lay::before{content:"";position:absolute;inset:-6%;z-index:-1;background:var(--img) center/cover;filter:blur(36px) brightness(.4) saturate(1.2)}
+
+#detail .hero.imm .png.logo{display:none}
 </style>
 </head>
 <body>
@@ -1115,7 +1130,16 @@ function fitTitle(h){if(!h||!h.isConnected)return;h.style.fontSize='';let fs=par
 const fitDetail=()=>{const D=$('#detail'),h=$('#detail .dg h2');fitTitle(h);const x=$('#detail .hero .x');if(x){D.querySelectorAll(':scope>.xs').forEach(e=>e.remove());x.classList.add('xs');D.prepend(x)}const am=$('#detail .amb');if(am)am.style.right='12px';const hi=$('#detail .hero .hint'),eb=$('#dExp');if(eb){const H=$('#detail .hero');eb.hidden=!hi||H.classList.contains('noenv');if(hi)eb.querySelector('b').textContent=hi.textContent.replace('⤢','').trim()||'Explorer'}document.fonts?.ready.then(()=>fitTitle(h))};
 addEventListener('resize',()=>{if($('#detail').open)fitTitle($('#detail .dg h2'))});
 const PER=new Map(),TYPES={Q11424:'f',Q24856:'f',Q506240:'f',Q202866:'f',Q24862:'f',Q5398426:'s',Q581714:'s',Q1259759:'s',Q526877:'s'};
-function personData(name){if(PER.has(name))return PER.get(name);const pr=(async()=>{
+const pslug=n=>(n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const PST=new Map(),pStatic=n=>{const k=pslug(n);if(!k)return Promise.resolve(null);if(!PST.has(k))PST.set(k,fetch('p/'+k+'.json').then(r=>r.ok?r.json():null).catch(()=>null));return PST.get(k)};
+document.addEventListener('pointerover',e=>{const p=e.target.closest?.('[data-p]');if(p)pStatic(p.dataset.p)},{passive:true});
+function fromStatic(o){const F=o.g===1,kd={Acting:F?'Actrice':'Acteur',Directing:F?'Réalisatrice':'Réalisateur',Writing:'Scénariste',Production:'Productrice ou producteur'}[o.kd]||'';
+ const dt=o.bd?new Date(o.bd+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+ const born=o.bd?`${F?'née':o.g===2?'né':'naissance'} le ${dt}${o.pl?' à '+o.pl:''}`:'';
+ return {qid:null,tm:o.i,films:o.f.map(f=>({q:f[7]||'',tm:f[0],k:f[1],t:f[2],y:f[3],po:f[4]?'https://image.tmdb.org/t/p/w342'+f[4]:'',r:new Set(f[5].split('')),vc:f[6]})),
+  bio:o.b||'',desc:[kd,born].filter(Boolean).join(' · '),img:o.p?'https://image.tmdb.org/t/p/h632'+o.p:'',born:(o.bd||'').slice(0,4),died:(o.dd||'').slice(0,4),sex:F?'Q6581072':o.g===2?'Q6581097':'',wiki:`https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(o.n)}`}}
+async function tm2q(f){const d=await j(W+'action=query&list=search&srlimit=1&srsearch='+encodeURIComponent(`haswbstatement:${f.k==='s'?'P4983':'P4947'}=${f.tm}`));return d?.query?.search?.[0]?.title||''}
+function personData(name){if(PER.has(name))return PER.get(name);const pr=(async()=>{const st=await pStatic(name);if(st?.f?.length)return fromStatic(st);
  const n=name.replace(/["\\]/g,'');
  const sp=q=>j('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'}}).then(x=>x.results.bindings);
  const cand=[...new Set(((await j(W+'action=wbsearchentities&type=item&limit=10&language=fr&uselang=fr&search='+encodeURIComponent(name))).search||[]).filter(x=>(x.label||'').toLowerCase()===name.toLowerCase()||(x.match?.text||'').toLowerCase()===name.toLowerCase()).map(x=>x.id))];
@@ -1149,19 +1173,22 @@ async function openPerson(name){const D=$('#person');const mineN=S.items.filter(
  let P;try{P=await personData(name)}catch(_){if(D.open)D.querySelector('.pfs').innerHTML='<p class="empty">Impossible de charger la filmographie pour le moment. Réessaie dans un instant.</p>';return}
  if(!D.open)return;await catData();if(CAT.d&&!CAT.ix){CAT.ix=new Map();for(const k of['f','s'])for(const r of CAT.d[k])CAT.ix.set(r[0],r)}
  const roles=new Set(P.films.flatMap(f=>[...f.r]));let tab='all';
- const card=f=>{const r=CAT.ix?.get(f.q),pst=r?.[5]?cp(r[5]):'',seen=S.items.some(i=>i.sid===f.q||i.qid===f.q),rl=f.r.has('d')?(f.r.has('a')?'Réalisation, rôle':'Réalisation'):f.r.has('v')?'Voix':'';
-  return `<button class="pc" data-fq="${f.q}" data-k="${f.k}"><div class="pcp">${pst?`<img src="${esc(pst)}" alt="" loading="lazy">`:`<span>${esc(f.t)}</span>`}${seen?'<i>Vu</i>':''}</div><b>${esc(f.t)}</b><small>${[f.y,f.k==='s'?'Série':'',rl].filter(Boolean).join(' · ')}</small></button>`};
- const draw=()=>{const L=P.films.filter(f=>tab==='all'||f.r.has(tab));D.querySelector('.pgrid').innerHTML=L.map(card).join('')||'<p class="empty">Aucun titre trouvé.</p>';D.querySelector('.pfs h3 small').textContent=L.length+' titre'+(L.length>1?'s':'')};
+ const fk=f=>f.q||'t'+f.tm,card=f=>{const r=f.q&&CAT.ix?.get(f.q),pst=f.po||(r?.[5]?cp(r[5]):''),seen=!!f.q&&S.items.some(i=>i.sid===f.q||i.qid===f.q),rl=[f.k==='s'?'Série':'',roles.size>1?(f.r.has('d')?'Réalisation':f.r.has('v')?'Voix':''):''].filter(Boolean).join(' · ');
+  return `<button class="pc" data-fq="${esc(fk(f))}"><div class="pcp">${pst?`<img src="${esc(pst)}" alt="" loading="lazy" decoding="async">`:`<span>${esc(f.t)}</span>`}${seen?'<i>Vu</i>':''}${rl?`<em>${rl}</em>`:''}</div><b>${esc(f.t)}</b><small>${esc(f.y||'Date inconnue')}</small></button>`};
+ const draw=()=>{const L=P.films.filter(f=>tab==='all'||f.r.has(tab));D.querySelector('.pall .pgrid').innerHTML=L.map(card).join('')||'<p class="empty">Aucun titre trouvé.</p>';D.querySelector('.pall h3 small').textContent=L.length+' titre'+(L.length>1?'s':'')};
  const tabs=roles.size>1?`<div class="ptabs">${[['all','Tout'],['a','Acteur'],['d','Réalisation'],['v','Voix']].filter(([k])=>k==='all'||roles.has(k)).map(([k,l])=>`<button data-t="${k}" aria-pressed="${k==='all'}">${l}</button>`).join('')}</div>`:'';
- D.innerHTML=`<button class="px" data-close aria-label="Fermer">×</button>${head(P)}<section class="pfs"><h3>Filmographie <small></small></h3>${tabs}<div class="pgrid"></div></section>`;draw();
+ const top=P.films.some(f=>f.vc)&&P.films.length>8?[...P.films].sort((a,b)=>(b.vc||0)-(a.vc||0)).slice(0,6):[];
+ D.innerHTML=`<button class="px" data-close aria-label="Fermer">×</button>${head(P)}${top.length?`<section class="pfs ptop"><h3>Les plus connus</h3><div class="pgrid">${top.map(card).join('')}</div></section>`:''}<section class="pfs pall"><h3>Filmographie complète <small></small></h3>${tabs}<div class="pgrid"></div></section>`;draw();
  const bio=D.querySelector('.pbio'),mo=D.querySelector('.pmore');if(bio&&bio.scrollHeight>bio.clientHeight+4){mo.hidden=false;mo.onclick=()=>{bio.classList.toggle('open');mo.textContent=bio.classList.contains('open')?'Réduire':'Lire la suite'}}
  D.querySelectorAll('.ptabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;D.querySelectorAll('.ptabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
- D.querySelector('.pgrid').onclick=e=>{const c=e.target.closest('.pc');if(!c)return;const f=P.films.find(x=>x.q===c.dataset.fq);openCat(f.q,f.k,[f.q,f.t,+f.y||'',null,null,''])}}
+ D.querySelectorAll('.pgrid').forEach(g=>g.onclick=async e=>{const c=e.target.closest('.pc');if(!c||c.ariaBusy==='true')return;const f=P.films.find(x=>fk(x)===c.dataset.fq);if(!f)return;
+  if(!f.q){c.ariaBusy='true';f.q=await tm2q(f).catch(()=>'');c.ariaBusy='false';if(!f.q){toast?.('Fiche introuvable pour ce titre.');return}}
+  openCat(f.q,f.k,[f.q,f.t,+f.y||'',null,null,''])})}
 async function scene(i,run){const D=$('#detail'),H=D.querySelector('.hero');if(!H)return;const ok=()=>run===scRun&&cur===i&&H.isConnected;const UN=uniOf(i);if(UN)UN.mount(D,H,i);fitDetail();
  if(i.poster&&!UN){const col=v=>{if(ok()&&v){D.style.setProperty('--acc',v);$('#spot')?.style.setProperty('--amb',v)}};if(VIB.has(i.poster))col(VIB.get(i.poster));else loadImg(i.poster).then(m=>{VIB.set(i.poster,vibrant(m));col(VIB.get(i.poster))}).catch(()=>VIB.set(i.poster,''))}
  const key=i.title+'|'+i.year+'|'+i.kind;if(!SCN.has(key)&&!UN)H.classList.add('scan');
  if(!SCN.has(key))SCN.set(key,buildScene(i).catch(()=>{SCN.delete(key);return null}));
- const R=await SCN.get(key);H.classList.remove('scan');if(!ok()||!R)return;castStage(D,i,R,ok);if(UN){UN.yt(D,R.yt);return}
+ const R=await SCN.get(key);H.classList.remove('scan');if(!ok()||!R)return;castStage(D,i,R,ok);D.querySelectorAll('[data-p]').forEach((e,k)=>k<16&&pStatic(e.dataset.p));if(UN){UN.yt(D,R.yt);return}
  if(R.land[0])setEnv(H,R.land[0]);
  const h=[];if(R.logo)h.push(`<img class="png logo" src="${esc(R.logo)}" alt="" onerror="this.remove()">`);
  if(R.art)h.push(`<img class="png art" src="${esc(R.art)}" alt="" onerror="this.remove()">`);
@@ -1342,7 +1369,7 @@ $('#detail').addEventListener('click',e=>{if(e.target.closest('#dExp')){const H=
 $('#detail').addEventListener('click',e=>{const H=e.target.closest('#detail .hero');if(!H||H.classList.contains('noenv')||!H.querySelector('.lay,.bh')||e.target.closest('[data-close]'))return;
  const sb=e.target.closest('.strip button');if(sb){setEnv(H,sb.dataset.u);return}
  const sn=e.target.closest('.snd');if(sn){const m=sn.dataset.on!=='1';ytCmd(m?'unMute':'mute');if(m)ytCmd('setVolume');sn.dataset.on=m?'1':'';sn.textContent=m?'🔇 Couper':'🔊 Son';return}
- const on=H.classList.toggle('imm');H.style.setProperty('--z',on?1.15:1);H.querySelector('.hint')&&(H.querySelector('.hint').dataset.on=on?'1':'')});
+ const on=H.classList.toggle('imm');H.style.setProperty('--z',1);if(on)H.querySelectorAll('.env .lay').forEach(l=>{const v=l.style.getPropertyValue('--img');if(v.includes('/w1280/'))l.style.setProperty('--img',v.replace('/w1280/','/original/'))});H.querySelector('.hint')&&(H.querySelector('.hint').dataset.on=on?'1':'')});
 $('#detail').addEventListener('wheel',e=>{const H=$('#detail .hero.imm');if(!H)return;e.preventDefault();const z=Math.max(1,Math.min(3.2,(+H.style.getPropertyValue('--z')||1.15)*(e.deltaY<0?1.12:1/1.12)));
  H.style.setProperty('--z',z.toFixed(3));H.style.setProperty('--ox',(e.clientX/innerWidth*100).toFixed(1)+'%');H.style.setProperty('--oy',(e.clientY/innerHeight*100).toFixed(1)+'%')},{passive:false});
 $('#detail').addEventListener('cancel',e=>{const H=$('#detail .hero.imm');if(H){e.preventDefault();H.click()}});
@@ -1369,7 +1396,7 @@ function enterView(ok){pill();if(ok===prevView)return;prevView=ok;const v=$('#v-
  clearTimeout(v._t);v._t=setTimeout(()=>v.classList.remove('enter'),2200)}
 addEventListener('hashchange',route);
 /* nouvelle version en ligne : rechargement automatique */
-const VER='12';fetch(location.pathname,{cache:'no-cache'}).then(r=>r.text()).then(t=>{const v=t.match(/const VER='(\d+)'/)?.[1];if(v&&v!==VER&&sessionStorage.bv!==v){sessionStorage.bv=v;location.reload()}}).catch(()=>{});
+const VER='13';fetch(location.pathname,{cache:'no-cache'}).then(r=>r.text()).then(t=>{const v=t.match(/const VER='(\d+)'/)?.[1];if(v&&v!==VER&&sessionStorage.bv!==v){sessionStorage.bv=v;location.reload()}}).catch(()=>{});
 route();render();
 enrichAll(S.items.filter(i=>i.needs));
 }
